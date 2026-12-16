@@ -123,7 +123,7 @@ const openingNames = computed(() => {
   return `${groom || groomName.value} & ${bride || brideName.value}`;
 });
 const coHostGroups = computed(() => [
-  { label: "Pihak Perempuan", names: props.invitation.bride?.coHostNames },
+  { label: "Pihak Wanita", names: props.invitation.bride?.coHostNames },
   { label: "Pihak Pria", names: props.invitation.groom?.coHostNames }
 ].filter((group) => group.names?.length));
 

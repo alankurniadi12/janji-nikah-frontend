@@ -1211,7 +1211,7 @@ function fieldError(key) {
             <p id="coHostHint" class="text-sm text-ink/60">Tulis satu nama per baris. Hanya pihak yang diisi akan tampil di undangan.</p>
             <div class="mt-4 grid gap-4 md:grid-cols-2">
               <label class="block text-sm font-semibold text-ink">
-                Pihak Perempuan
+                Pihak Wanita
                 <textarea
                   v-model="form.bride.coHostText"
                   rows="4"
