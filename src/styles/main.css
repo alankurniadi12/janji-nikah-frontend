@@ -461,15 +461,28 @@
     letter-spacing: 0.015em;
   }
 
-  .invitation-page .theme-reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition: opacity 720ms ease, transform 720ms ease, clip-path 760ms ease;
-  }
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .invitation-page [data-reveal] {
+      --reveal-duration: 680ms;
+      --reveal-ease: cubic-bezier(0.22, 0.74, 0.25, 1);
+      transition: opacity var(--reveal-duration) ease-out,
+        translate var(--reveal-duration) var(--reveal-ease),
+        scale var(--reveal-duration) var(--reveal-ease);
+    }
 
-  .invitation-page .theme-reveal.is-visible {
-    opacity: 1;
-    transform: translateY(0);
+    .invitation-page [data-reveal="photo"] {
+      --reveal-duration: 900ms;
+    }
+
+    .invitation-page [data-reveal-pending] {
+      opacity: 0;
+      translate: 0 12px;
+    }
+
+    .invitation-page [data-reveal="photo"][data-reveal-pending] {
+      translate: 0 8px;
+      scale: 0.975;
+    }
   }
 
   .invitation-page .theme-cover-copy {
@@ -556,10 +569,6 @@
     border-radius: 2px !important;
   }
 
-  .invitation-layout-elegant-classic .theme-reveal {
-    transition-duration: 920ms;
-  }
-
   .invitation-layout-modern-minimal .theme-hero {
     min-height: 64vh;
     display: flex;
@@ -614,15 +623,6 @@
     grid-row: span 2;
   }
 
-  .invitation-layout-modern-minimal .theme-reveal {
-    transform: translateX(-24px);
-    transition-duration: 640ms;
-  }
-
-  .invitation-layout-modern-minimal .theme-reveal.is-visible {
-    transform: translateX(0);
-  }
-
   .invitation-layout-floral-garden .theme-cover-section::after,
   .invitation-layout-floral-garden .theme-hero::after {
     position: absolute;
@@ -666,15 +666,6 @@
     border-radius: 999px 999px 999px 8px !important;
   }
 
-  .invitation-layout-floral-garden .theme-reveal {
-    transform: translateY(24px) scale(0.98);
-    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .invitation-layout-floral-garden .theme-reveal.is-visible {
-    transform: translateY(0) scale(1);
-  }
-
   .invitation-layout-islamic-soft .theme-cover-section,
   .invitation-layout-islamic-soft .theme-hero {
     clip-path: inset(0 round 0 0 36px 36px);
@@ -708,15 +699,6 @@
 
   .invitation-layout-islamic-soft .theme-couple-photo {
     border-radius: 999px 999px 8px 8px;
-  }
-
-  .invitation-layout-islamic-soft .theme-reveal {
-    clip-path: inset(12% 0 0 0);
-    transform: translateY(18px);
-  }
-
-  .invitation-layout-islamic-soft .theme-reveal.is-visible {
-    clip-path: inset(0);
   }
 
   .invitation-layout-nusantara-heritage .theme-cover-section::before,
@@ -768,16 +750,6 @@
 
   .invitation-layout-nusantara-heritage .theme-love-story-card {
     border-left: 4px solid rgba(199, 154, 69, 0.62) !important;
-  }
-
-  .invitation-layout-nusantara-heritage .theme-reveal {
-    transform: translateY(0) scaleX(0.96);
-    transform-origin: top center;
-    transition-duration: 820ms;
-  }
-
-  .invitation-layout-nusantara-heritage .theme-reveal.is-visible {
-    transform: translateY(0) scaleX(1);
   }
 
   .invitation-layout-coastal-dawn .theme-cover-section {
@@ -891,16 +863,6 @@
     transform: translateY(14px);
   }
 
-  .invitation-layout-coastal-dawn .theme-reveal {
-    transform: translateY(36px);
-    transition-duration: 780ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .invitation-layout-coastal-dawn .theme-reveal.is-visible {
-    transform: translateY(0);
-  }
-
   .invitation-layout-golden-bloom-stage {
     padding-bottom: 76px;
   }
@@ -954,6 +916,161 @@
     border-radius: 999px !important;
     color: #5b3b1f !important;
     box-shadow: 0 16px 36px rgba(91, 59, 31, 0.22);
+  }
+
+  .bloom-quote-mark {
+    display: block;
+    height: .65em;
+    font: 64px/.95 Georgia, serif;
+    color: #ae813e;
+  }
+
+  .invitation-layout-golden-bloom-stage .theme-event-card > div:first-child {
+    position: relative;
+    padding-bottom: 9px;
+  }
+
+  .invitation-layout-golden-bloom-stage .theme-event-card > div:first-child::after {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    content: "";
+    width: 5rem;
+    max-width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, #a67b38, #efd39c 65%, transparent);
+    transform-origin: left;
+  }
+
+  .invitation-layout-golden-bloom-stage .theme-couple-card::after {
+    content: "";
+    position: absolute;
+    bottom: 1.15rem;
+    right: 1.15rem;
+    width: 14px;
+    height: 20px;
+    background: #c09855;
+    clip-path: polygon(50% 0, 62% 39%, 100% 50%, 62% 61%, 50% 100%, 38% 61%, 0 50%, 38% 39%);
+    pointer-events: none;
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .invitation-layout-golden-bloom-stage .theme-cover-copy {
+      animation: none;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-cover-copy > * {
+      animation: bloom-arrive 850ms cubic-bezier(.2,.7,.2,1) both;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-cover-title { animation-delay: 130ms; }
+    .invitation-layout-golden-bloom-stage .theme-cover-date { animation-delay: 260ms; }
+    .invitation-layout-golden-bloom-stage .theme-cover-copy > .theme-open-button {
+      position: relative;
+      overflow: hidden;
+      animation-delay: 360ms;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-open-button::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 25%, rgb(255 248 216 / 70%), transparent 75%);
+      animation: bloom-sheen 5s ease-in-out infinite;
+    }
+
+    .invitation-layout-golden-bloom-stage [data-stage-reveal] {
+      transition: opacity 650ms ease-out, translate 800ms cubic-bezier(.2,.75,.25,1);
+    }
+
+    .invitation-layout-golden-bloom-stage [data-stage-pending]:not(:focus-within) {
+      opacity: 0;
+      translate: 0 28px;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-gallery-item:nth-child(even) {
+      transition-delay: 130ms;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-countdown-number {
+      animation: bloom-tick 420ms ease-out;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-quote-section [data-stage-reveal]:not([data-stage-pending]) blockquote {
+      animation: bloom-arrive 850ms 100ms ease-out backwards;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-quote-section [data-stage-reveal]:not([data-stage-pending]) blockquote + p {
+      animation: bloom-arrive 700ms 320ms ease-out backwards;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-couple-card[data-stage-pending]:not(:focus-within) {
+      translate: -12px 18px;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-couple-card:nth-child(even)[data-stage-pending]:not(:focus-within) {
+      translate: 12px 18px;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-couple-card:not([data-stage-pending])::after {
+      animation: bloom-glint 3.8s ease-in-out infinite alternate;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-event-card > div:first-child::after {
+      transition: scale 900ms 140ms cubic-bezier(.22,.75,.24,1);
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-event-card[data-stage-pending] > div:first-child::after {
+      scale: 0 1;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-event-card[data-stage-reveal]:not([data-stage-pending]) > div:first-child svg {
+      animation: bloom-calendar 700ms 150ms ease-out backwards;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-dress-code-swatch[data-stage-reveal] {
+      transition: opacity 480ms, scale 650ms, rotate 650ms, translate 650ms;
+      transition-delay: var(--swatch-delay);
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-dress-code-swatch[data-stage-pending] {
+      scale: .65;
+      rotate: -22deg;
+      translate: 0 10px;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-wish-card:nth-child(even),
+    .invitation-layout-golden-bloom-stage .theme-envelope-card:nth-child(even) {
+      transition-delay: 90ms;
+    }
+
+    @keyframes bloom-glint {
+      from { opacity: .45; transform: scale(.78); }
+      to { opacity: 1; transform: scale(1.12); }
+    }
+
+    @keyframes bloom-calendar {
+      0% { transform: rotate(-16deg) scale(.8); }
+      65% { transform: rotate(5deg) scale(1.05); }
+      100% { transform: rotate(0) scale(1); }
+    }
+
+    @keyframes bloom-arrive {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes bloom-sheen {
+      0%, 65% { transform: translateX(-110%); }
+      95%, 100% { transform: translateX(110%); }
+    }
+
+    @keyframes bloom-tick {
+      from { opacity: .65; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   }
 
   .invitation-layout-golden-bloom-stage .theme-content-flow {
@@ -1113,20 +1230,6 @@
     background: rgba(255, 252, 244, 0.96) !important;
   }
 
-  .invitation-layout-golden-bloom-stage .theme-reveal {
-    opacity: 1;
-    clip-path: inset(0);
-    transform: translateY(12px) scale(0.995);
-    transform-origin: top center;
-    transition-duration: 880ms;
-    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .invitation-layout-golden-bloom-stage .theme-reveal.is-visible {
-    clip-path: inset(0);
-    transform: translateY(0) scale(1);
-  }
-
   .theme-stage-nav {
     position: fixed;
     left: 50%;
@@ -1240,13 +1343,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .invitation-page .theme-cover-copy,
-    .invitation-page .theme-reveal {
+    .invitation-page .theme-cover-copy {
       animation: none;
-      opacity: 1;
-      transform: none;
-      transition: none;
-      clip-path: none;
     }
   }
 }

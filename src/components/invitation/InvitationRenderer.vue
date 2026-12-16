@@ -1,7 +1,9 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { CalendarDays, CalendarPlus, Copy, Gift, Heart, Image, Loader2, MapPin, MessageCircle, Music2 } from "@lucide/vue";
 
+import GoldenBloomDivider from "./GoldenBloomDivider.vue";
+import GoldenBloomScenery from "./GoldenBloomScenery.vue";
 import { getThemeClass } from "@/lib/invitationThemes";
 import { formatCoupleDescription } from "@/utils/coupleDescription";
 import { assetUrl } from "@/utils/assets";
@@ -97,18 +99,17 @@ const emit = defineEmits([
   "cancel-edit-wish"
 ]);
 
-const rootRef = ref(null);
 const now = ref(Date.now());
 const copiedEnvelopeKey = ref("");
 let revealObserver = null;
-let revealFallbackTimer = null;
 let countdownTimer = null;
 
 const themeClass = computed(() => getThemeClass(props.selectedTheme.key));
 const layoutClass = computed(() => `invitation-layout-${props.selectedTheme.key}`);
 const showContent = computed(() => props.opened || props.isDemo);
 const showCover = computed(() => !props.opened || props.isDemo);
-const showStageNav = computed(() => props.selectedTheme.key === "golden-bloom-stage" && showContent.value);
+const isGoldenBloom = computed(() => props.selectedTheme.key === "golden-bloom-stage");
+const showStageNav = computed(() => isGoldenBloom.value && showContent.value);
 const hasGuestAccess = computed(() => Boolean(props.guest?.id));
 const hasWishes = computed(() => props.wishes.length > 0);
 const groomName = computed(() => props.invitation.groom?.fullName || props.invitation.summary?.groomName || "Pengantin");
@@ -329,7 +330,7 @@ function canEditWish(wish) {
 
 function scrollToSection(sectionId) {
   document.getElementById(sectionId)?.scrollIntoView({
-    behavior: "smooth",
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
     block: "start"
   });
 }
@@ -356,45 +357,31 @@ async function copyEnvelopeNumber(method) {
   }
 }
 
-function disconnectRevealObserver() {
-  revealObserver?.disconnect();
-  revealObserver = null;
-  window.clearTimeout(revealFallbackTimer);
-  revealFallbackTimer = null;
-}
+const vReveal = {
+  mounted(element, { arg }) {
+    if (!window.IntersectionObserver) return;
 
-async function setupRevealObserver() {
-  await nextTick();
-  disconnectRevealObserver();
+    revealObserver ??= new window.IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.removeAttribute("data-reveal-pending");
+        entry.target.removeAttribute("data-stage-pending");
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0, rootMargin: "0px 0px -4% 0px" });
 
-  if (!rootRef.value) {
-    return;
+    if (arg === "stage") {
+      element.dataset.stageReveal = "";
+    } else {
+      element.dataset.reveal = arg;
+    }
+    element.setAttribute(arg === "stage" ? "data-stage-pending" : "data-reveal-pending", "");
+    revealObserver.observe(element);
+  },
+  unmounted(element) {
+    revealObserver?.unobserve(element);
   }
-
-  const revealItems = rootRef.value.querySelectorAll(".theme-reveal");
-
-  if (!("IntersectionObserver" in window)) {
-    revealItems.forEach((item) => item.classList.add("is-visible"));
-    return;
-  }
-
-  revealObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    },
-    { rootMargin: "0px 0px -12% 0px", threshold: 0.18 }
-  );
-
-  revealItems.forEach((item) => revealObserver.observe(item));
-  revealFallbackTimer = window.setTimeout(() => {
-    revealItems.forEach((item) => item.classList.add("is-visible"));
-  }, 900);
-}
+};
 
 function startCountdownTimer() {
   window.clearInterval(countdownTimer);
@@ -403,21 +390,15 @@ function startCountdownTimer() {
   }, 1000);
 }
 
-onMounted(() => {
-  setupRevealObserver();
-  startCountdownTimer();
-});
+onMounted(startCountdownTimer);
 onBeforeUnmount(() => {
-  disconnectRevealObserver();
+  revealObserver?.disconnect();
   window.clearInterval(countdownTimer);
-});
-watch(showContent, () => {
-  setupRevealObserver();
 });
 </script>
 
 <template>
-  <div ref="rootRef" :class="['invitation-page', themeClass, layoutClass]">
+  <div :class="['invitation-page', themeClass, layoutClass]">
     <section v-if="showCover" class="theme-cover-section relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-16">
       <div
         v-if="isPreview"
@@ -434,6 +415,7 @@ watch(showContent, () => {
       <div v-else class="absolute inset-0 theme-preview" :class="selectedTheme.previewClass" />
       <div class="theme-cover-overlay absolute inset-0 bg-ink/55" />
       <div class="theme-ornament pointer-events-none absolute inset-x-10 top-10 bottom-10 hidden sm:block" />
+      <GoldenBloomScenery v-if="isGoldenBloom" />
       <div class="theme-cover-copy relative z-10 mx-auto max-w-2xl text-center text-white">
         <p class="theme-kicker text-sm font-bold uppercase tracking-widest text-white/75">Undangan pernikahan</p>
         <p v-if="guestName" class="theme-guest-name mt-4 text-sm font-semibold text-white/80">Kepada {{ guestName }}</p>
@@ -459,7 +441,7 @@ watch(showContent, () => {
     </section>
 
     <section v-if="showContent" class="theme-content-flow">
-      <header id="theme-section-opening" class="theme-reveal theme-hero relative overflow-hidden bg-ink px-4 py-20 text-center text-white">
+      <header id="theme-section-opening" class="theme-hero relative overflow-hidden bg-ink px-4 py-20 text-center text-white">
         <img
           v-if="invitation.mainPhotoUrl"
           :src="assetUrl(invitation.mainPhotoUrl)"
@@ -467,9 +449,10 @@ watch(showContent, () => {
           class="theme-hero-image absolute inset-0 h-full w-full object-cover opacity-35"
         />
         <div v-else class="absolute inset-0 opacity-25 theme-preview" :class="selectedTheme.previewClass" />
+        <GoldenBloomScenery v-if="isGoldenBloom" />
         <div class="theme-hero-copy relative z-10 mx-auto max-w-3xl">
           <p class="theme-kicker text-sm font-bold uppercase tracking-widest text-white/70">The wedding of</p>
-          <h1 class="theme-hero-title mt-5 text-5xl font-bold leading-tight sm:text-6xl">{{ openingNames }}</h1>
+          <h1 v-reveal:text class="theme-hero-title mt-5 text-5xl font-bold leading-tight sm:text-6xl">{{ openingNames }}</h1>
           <p v-if="isDemo" class="mt-5 text-sm leading-6 text-white/70">
             Contoh ini memakai data pengantin yang sama di semua tema agar perbedaan desain terlihat adil.
           </p>
@@ -485,13 +468,16 @@ watch(showContent, () => {
         </div>
       </header>
 
+      <GoldenBloomScenery v-if="isGoldenBloom" edges-only />
+
       <section
         v-if="showQuote"
         id="theme-section-quote"
-        class="theme-reveal theme-quote-section mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 lg:px-8"
+        class="theme-quote-section mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 lg:px-8"
       >
-        <div class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 shadow-soft">
-          <p class="text-sm font-bold uppercase tracking-widest text-gold">Quote</p>
+        <div v-reveal:stage class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 shadow-soft">
+          <span v-if="isGoldenBloom" aria-hidden="true" class="bloom-quote-mark">“</span>
+          <p v-else class="text-sm font-bold uppercase tracking-widest text-gold">Quote</p>
           <blockquote class="mx-auto mt-4 max-w-3xl whitespace-pre-line text-lg font-semibold leading-8 text-ink sm:text-xl sm:leading-9">
             {{ quote.text }}
           </blockquote>
@@ -499,32 +485,34 @@ watch(showContent, () => {
         </div>
       </section>
 
-      <section id="theme-section-couple" class="theme-reveal theme-couple-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+      <section id="theme-section-couple" class="theme-couple-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
         <div class="theme-couple-grid grid gap-4 md:grid-cols-2">
-          <article class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+          <article v-reveal:stage class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
             <img
               v-if="invitation.groom?.photoUrl"
+              v-reveal:photo
               :src="assetUrl(invitation.groom.photoUrl)"
               alt="Foto pengantin pria"
               class="theme-couple-photo"
             />
             <p class="text-sm font-bold uppercase tracking-widest text-gold">Pengantin pria</p>
-            <h2 class="mt-3 text-3xl font-bold text-ink">{{ invitation.groom.fullName }}</h2>
+            <h2 v-reveal:text class="mt-3 text-3xl font-bold text-ink">{{ invitation.groom.fullName }}</h2>
             <p class="mt-3 whitespace-pre-line text-sm leading-6 text-ink/60">{{ formatCoupleDescription(invitation.groom, "groom") }}</p>
           </article>
-          <article class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+          <article v-reveal:stage class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
             <img
               v-if="invitation.bride?.photoUrl"
+              v-reveal:photo
               :src="assetUrl(invitation.bride.photoUrl)"
               alt="Foto pengantin wanita"
               class="theme-couple-photo"
             />
             <p class="text-sm font-bold uppercase tracking-widest text-gold">Pengantin wanita</p>
-            <h2 class="mt-3 text-3xl font-bold text-ink">{{ invitation.bride.fullName }}</h2>
+            <h2 v-reveal:text class="mt-3 text-3xl font-bold text-ink">{{ invitation.bride.fullName }}</h2>
             <p class="mt-3 whitespace-pre-line text-sm leading-6 text-ink/60">{{ formatCoupleDescription(invitation.bride, "bride") }}</p>
           </article>
         </div>
-        <section v-if="coHostGroups.length" class="theme-section-panel mt-6 rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+        <section v-if="coHostGroups.length" v-reveal:stage class="theme-section-panel mt-6 rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
           <h2 class="text-2xl font-bold text-ink">Turut Mengundang</h2>
           <div class="mt-5 grid gap-6" :class="{ 'sm:grid-cols-2': coHostGroups.length === 2 }">
             <div v-for="group in coHostGroups" :key="group.label" class="min-w-0">
@@ -540,7 +528,7 @@ watch(showContent, () => {
       <section
         v-if="countdownParts"
         id="theme-section-countdown"
-        class="theme-reveal theme-countdown-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"
+        class="theme-countdown-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"
       >
         <div class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
           <p class="text-sm font-bold uppercase tracking-widest text-gold">Menuju hari bahagia</p>
@@ -548,20 +536,22 @@ watch(showContent, () => {
           <p class="mt-2 text-sm font-semibold text-ink/55">{{ formatEventDate(countdownEvent.date) }}</p>
           <div class="theme-countdown-grid mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div v-for="part in countdownParts" :key="part.label" class="theme-countdown-item rounded-md border border-ink/10 bg-linen p-4">
-              <p class="text-3xl font-bold text-ink">{{ String(part.value).padStart(2, "0") }}</p>
+              <p :key="isGoldenBloom ? part.value : part.label" class="theme-countdown-number text-3xl font-bold text-ink">{{ String(part.value).padStart(2, "0") }}</p>
               <p class="mt-1 text-xs font-bold uppercase tracking-widest text-ink/45">{{ part.label }}</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="theme-section-events" class="theme-reveal theme-events-section bg-white px-4 py-12">
+      <section id="theme-section-events" class="theme-events-section bg-white px-4 py-12">
         <div class="mx-auto max-w-5xl">
+          <GoldenBloomDivider v-if="isGoldenBloom" v-reveal:stage />
           <p class="text-center text-sm font-bold uppercase tracking-widest text-gold">Detail acara</p>
           <div class="theme-events-grid mt-8 grid gap-4 md:grid-cols-2">
             <article
               v-for="eventItem in invitation.events"
               :key="`${eventItem.type}-${eventItem.date}`"
+              v-reveal:stage
               class="theme-section-panel theme-event-card rounded-lg border border-ink/10 bg-linen p-6 shadow-soft"
             >
               <div class="flex items-center gap-3 text-leaf">
@@ -601,23 +591,26 @@ watch(showContent, () => {
       <section
         v-if="loveStoryItems.length"
         id="theme-section-love-story"
-        class="theme-reveal theme-love-story-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"
+        class="theme-love-story-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"
       >
+        <GoldenBloomDivider v-if="isGoldenBloom" v-reveal:stage />
         <p class="text-center text-sm font-bold uppercase tracking-widest text-gold">Cerita cinta</p>
         <div class="theme-love-story-grid mt-8 grid gap-4 md:grid-cols-2">
           <article
             v-for="(item, index) in loveStoryItems"
             :key="`${item.title}-${item.date}-${index}`"
+            v-reveal:stage
             class="theme-section-panel theme-love-story-card rounded-lg border border-ink/10 bg-white p-6 shadow-soft"
           >
             <img
               v-if="item.photoUrl"
+              v-reveal:photo
               :src="assetUrl(item.photoUrl)"
               alt="Foto cerita cinta"
               class="theme-love-story-photo mb-5 aspect-[4/3] w-full rounded-md object-cover"
             />
             <p class="text-sm font-bold text-leaf">{{ index + 1 }}</p>
-            <h2 class="mt-3 text-2xl font-bold text-ink">{{ item.title }}</h2>
+            <h2 v-reveal:text class="mt-3 text-2xl font-bold text-ink">{{ item.title }}</h2>
             <p v-if="item.date" class="mt-2 text-sm font-semibold text-gold">{{ storyDateLabel(item.date) }}</p>
             <p class="mt-4 whitespace-pre-line text-sm leading-7 text-ink/65">{{ item.description }}</p>
           </article>
@@ -627,7 +620,7 @@ watch(showContent, () => {
       <section
         v-if="showDressCode"
         id="theme-section-dress-code"
-        class="theme-reveal theme-dress-code-section bg-white px-4 py-12"
+        class="theme-dress-code-section bg-white px-4 py-12"
       >
         <div class="theme-section-panel mx-auto max-w-3xl rounded-lg border border-ink/10 bg-linen p-6 text-center shadow-soft">
           <p class="text-sm font-bold uppercase tracking-widest text-gold">Dress code</p>
@@ -635,21 +628,24 @@ watch(showContent, () => {
           <p v-if="dressCode.note" class="mx-auto mt-3 max-w-xl text-sm leading-7 text-ink/65">{{ dressCode.note }}</p>
           <div class="theme-dress-code-swatches mt-6 flex flex-wrap justify-center gap-3">
             <span
-              v-for="color in dressCode.colors"
+              v-for="(color, index) in dressCode.colors"
               :key="color"
+              v-reveal:stage
               class="theme-dress-code-swatch h-12 w-12 rounded-md border border-ink/10 shadow-soft"
-              :style="{ backgroundColor: color }"
+              :style="{ backgroundColor: color, '--swatch-delay': Math.min(index, 5) * 80 + 'ms' }"
             />
           </div>
         </div>
       </section>
 
-      <section v-if="galleryUrls.length || demoGalleryCount" id="theme-section-gallery" class="theme-reveal theme-gallery-section mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-        <p class="text-center text-sm font-bold uppercase tracking-widest text-gold">Galeri</p>
+      <section v-if="galleryUrls.length || demoGalleryCount" id="theme-section-gallery" class="theme-gallery-section mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <GoldenBloomDivider v-if="isGoldenBloom" v-reveal:stage />
+        <p v-reveal:text class="text-center text-sm font-bold uppercase tracking-widest text-gold">Galeri</p>
         <div class="theme-gallery-grid mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <img
             v-for="url in galleryUrls"
             :key="url"
+            v-reveal:photo
             :src="assetUrl(url)"
             alt="Galeri undangan"
             class="theme-gallery-item aspect-[4/3] w-full rounded-lg object-cover shadow-soft"
@@ -657,13 +653,14 @@ watch(showContent, () => {
           <div
             v-for="index in demoGalleryCount"
             :key="`demo-gallery-${index}`"
+            v-reveal:photo
             class="theme-preview theme-gallery-item aspect-[4/3] rounded-lg shadow-soft"
             :class="selectedTheme.previewClass"
           />
         </div>
       </section>
 
-      <section v-if="envelopeMethods.length" id="theme-section-gift" class="theme-reveal theme-envelope-section bg-white px-4 py-12">
+      <section v-if="envelopeMethods.length" id="theme-section-gift" class="theme-envelope-section bg-white px-4 py-12">
         <div class="theme-section-panel mx-auto max-w-3xl rounded-lg border border-ink/10 bg-linen p-6 text-center shadow-soft">
           <Gift class="mx-auto h-8 w-8 text-rose" />
           <h2 class="mt-4 text-2xl font-bold text-ink">Amplop digital</h2>
@@ -671,6 +668,7 @@ watch(showContent, () => {
             <div
               v-for="method in envelopeMethods"
               :key="`${method.providerName}-${method.accountNumber}`"
+              v-reveal:stage
               class="theme-envelope-card rounded-md border border-ink/10 bg-white p-4"
             >
               <p class="text-sm font-bold text-ink">{{ method.providerName }}</p>
@@ -689,8 +687,8 @@ watch(showContent, () => {
         </div>
       </section>
 
-      <section v-if="hasGuestAccess" id="theme-section-rsvp" class="theme-reveal theme-rsvp-section mx-auto max-w-3xl px-4 py-12 text-center">
-        <h2 class="text-2xl font-bold text-ink">RSVP dan ucapan</h2>
+      <section v-if="hasGuestAccess" id="theme-section-rsvp" class="theme-rsvp-section mx-auto max-w-3xl px-4 py-12 text-center">
+        <h2 v-reveal:stage class="text-2xl font-bold text-ink">RSVP dan ucapan</h2>
         <div v-if="!isDemo" class="mt-6 text-left">
           <section id="public-wish-form" class="theme-section-panel rounded-lg border border-ink/10 bg-white p-5 shadow-soft">
             <p class="text-sm font-bold uppercase tracking-widest text-gold">Konfirmasi tamu</p>
@@ -777,11 +775,12 @@ watch(showContent, () => {
         </div>
       </section>
 
-      <section v-if="hasWishes" id="theme-section-wishes" class="theme-reveal theme-wishes-section bg-white px-4 py-12">
+      <section v-if="hasWishes" id="theme-section-wishes" class="theme-wishes-section bg-white px-4 py-12">
         <div class="mx-auto max-w-3xl">
+          <GoldenBloomDivider v-if="isGoldenBloom" v-reveal:stage />
           <p class="text-center text-sm font-bold uppercase tracking-widest text-gold">Ucapan tamu</p>
           <div class="theme-wishes-grid mt-8 grid gap-3">
-            <article v-for="wish in wishes" :key="wish.id || wish.name" class="theme-wish-card rounded-lg border border-ink/10 bg-linen p-5 shadow-soft">
+            <article v-for="wish in wishes" :key="wish.id || wish.name" v-reveal:stage class="theme-wish-card rounded-lg border border-ink/10 bg-linen p-5 shadow-soft">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="font-bold text-ink">{{ wishName(wish) }}</p>
                 <span class="rounded-full border px-2.5 py-1 text-xs font-bold" :class="rsvpStatusClass(wishStatus(wish))">
