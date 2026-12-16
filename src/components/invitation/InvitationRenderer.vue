@@ -102,6 +102,7 @@ const emit = defineEmits([
 const now = ref(Date.now());
 const copiedEnvelopeKey = ref("");
 let revealObserver = null;
+let readingObserver = null;
 let countdownTimer = null;
 
 const themeClass = computed(() => getThemeClass(props.selectedTheme.key));
@@ -357,6 +358,22 @@ async function copyEnvelopeNumber(method) {
   }
 }
 
+// Keep reading-position motion separate from the one-time content reveal.
+const vReadingMotion = {
+  mounted(element) {
+    if (!window.IntersectionObserver) return;
+    readingObserver ??= new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        entry.target.toggleAttribute("data-reading", entry.isIntersecting);
+      }
+    }, { rootMargin: "-15% 0px -25% 0px" });
+    readingObserver.observe(element);
+  },
+  unmounted(element) {
+    readingObserver?.unobserve(element);
+  }
+};
+
 const vReveal = {
   mounted(element, { arg }) {
     if (!window.IntersectionObserver) return;
@@ -393,6 +410,7 @@ function startCountdownTimer() {
 onMounted(startCountdownTimer);
 onBeforeUnmount(() => {
   revealObserver?.disconnect();
+  readingObserver?.disconnect();
   window.clearInterval(countdownTimer);
 });
 </script>
@@ -475,7 +493,7 @@ onBeforeUnmount(() => {
         id="theme-section-quote"
         class="theme-quote-section mx-auto max-w-4xl px-4 py-12 text-center sm:px-6 lg:px-8"
       >
-        <div v-reveal:stage class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 shadow-soft">
+        <div v-reading-motion v-reveal:stage class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 shadow-soft">
           <span v-if="isGoldenBloom" aria-hidden="true" class="bloom-quote-mark">“</span>
           <p v-else class="text-sm font-bold uppercase tracking-widest text-gold">Quote</p>
           <blockquote class="mx-auto mt-4 max-w-3xl whitespace-pre-line text-lg font-semibold leading-8 text-ink sm:text-xl sm:leading-9">
@@ -487,7 +505,7 @@ onBeforeUnmount(() => {
 
       <section id="theme-section-couple" class="theme-couple-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
         <div class="theme-couple-grid grid gap-4 md:grid-cols-2">
-          <article v-reveal:stage class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+          <article v-reading-motion v-reveal:stage class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
             <img
               v-if="invitation.groom?.photoUrl"
               v-reveal:photo
@@ -499,7 +517,7 @@ onBeforeUnmount(() => {
             <h2 v-reveal:text class="mt-3 text-3xl font-bold text-ink">{{ invitation.groom.fullName }}</h2>
             <p class="mt-3 whitespace-pre-line text-sm leading-6 text-ink/60">{{ formatCoupleDescription(invitation.groom, "groom") }}</p>
           </article>
-          <article v-reveal:stage class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+          <article v-reading-motion v-reveal:stage class="theme-section-panel theme-couple-card rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
             <img
               v-if="invitation.bride?.photoUrl"
               v-reveal:photo
@@ -512,7 +530,7 @@ onBeforeUnmount(() => {
             <p class="mt-3 whitespace-pre-line text-sm leading-6 text-ink/60">{{ formatCoupleDescription(invitation.bride, "bride") }}</p>
           </article>
         </div>
-        <section v-if="coHostGroups.length" v-reveal:stage class="theme-section-panel mt-6 rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+        <section v-if="coHostGroups.length" v-reveal:stage v-reading-motion class="theme-section-panel mt-6 rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
           <h2 class="text-2xl font-bold text-ink">Turut Mengundang</h2>
           <div class="mt-5 grid gap-6" :class="{ 'sm:grid-cols-2': coHostGroups.length === 2 }">
             <div v-for="group in coHostGroups" :key="group.label" class="min-w-0">
@@ -530,7 +548,7 @@ onBeforeUnmount(() => {
         id="theme-section-countdown"
         class="theme-countdown-section mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8"
       >
-        <div class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+        <div v-reading-motion class="theme-section-panel rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
           <p class="text-sm font-bold uppercase tracking-widest text-gold">Menuju hari bahagia</p>
           <h2 class="mt-4 text-2xl font-bold text-ink">{{ eventTypeLabel(countdownEvent.type) }}</h2>
           <p class="mt-2 text-sm font-semibold text-ink/55">{{ formatEventDate(countdownEvent.date) }}</p>
@@ -552,6 +570,7 @@ onBeforeUnmount(() => {
               v-for="eventItem in invitation.events"
               :key="`${eventItem.type}-${eventItem.date}`"
               v-reveal:stage
+              v-reading-motion
               class="theme-section-panel theme-event-card rounded-lg border border-ink/10 bg-linen p-6 shadow-soft"
             >
               <div class="flex items-center gap-3 text-leaf">
@@ -600,6 +619,7 @@ onBeforeUnmount(() => {
             v-for="(item, index) in loveStoryItems"
             :key="`${item.title}-${item.date}-${index}`"
             v-reveal:stage
+            v-reading-motion
             class="theme-section-panel theme-love-story-card rounded-lg border border-ink/10 bg-white p-6 shadow-soft"
           >
             <img
@@ -622,7 +642,7 @@ onBeforeUnmount(() => {
         id="theme-section-dress-code"
         class="theme-dress-code-section bg-white px-4 py-12"
       >
-        <div class="theme-section-panel mx-auto max-w-3xl rounded-lg border border-ink/10 bg-linen p-6 text-center shadow-soft">
+        <div v-reading-motion class="theme-section-panel mx-auto max-w-3xl rounded-lg border border-ink/10 bg-linen p-6 text-center shadow-soft">
           <p class="text-sm font-bold uppercase tracking-widest text-gold">Dress code</p>
           <h2 class="mt-4 text-2xl font-bold text-ink">Warna yang disarankan</h2>
           <p v-if="dressCode.note" class="mx-auto mt-3 max-w-xl text-sm leading-7 text-ink/65">{{ dressCode.note }}</p>
@@ -646,6 +666,7 @@ onBeforeUnmount(() => {
             v-for="url in galleryUrls"
             :key="url"
             v-reveal:photo
+            v-reading-motion
             :src="assetUrl(url)"
             alt="Galeri undangan"
             class="theme-gallery-item aspect-[4/3] w-full rounded-lg object-cover shadow-soft"
@@ -654,6 +675,7 @@ onBeforeUnmount(() => {
             v-for="index in demoGalleryCount"
             :key="`demo-gallery-${index}`"
             v-reveal:photo
+            v-reading-motion
             class="theme-preview theme-gallery-item aspect-[4/3] rounded-lg shadow-soft"
             :class="selectedTheme.previewClass"
           />
@@ -661,7 +683,7 @@ onBeforeUnmount(() => {
       </section>
 
       <section v-if="envelopeMethods.length" id="theme-section-gift" class="theme-envelope-section bg-white px-4 py-12">
-        <div class="theme-section-panel mx-auto max-w-3xl rounded-lg border border-ink/10 bg-linen p-6 text-center shadow-soft">
+        <div v-reading-motion class="theme-section-panel mx-auto max-w-3xl rounded-lg border border-ink/10 bg-linen p-6 text-center shadow-soft">
           <Gift class="mx-auto h-8 w-8 text-rose" />
           <h2 class="mt-4 text-2xl font-bold text-ink">Amplop digital</h2>
           <div class="theme-envelope-grid mt-6 grid gap-3">
@@ -690,7 +712,7 @@ onBeforeUnmount(() => {
       <section v-if="hasGuestAccess" id="theme-section-rsvp" class="theme-rsvp-section mx-auto max-w-3xl px-4 py-12 text-center">
         <h2 v-reveal:stage class="text-2xl font-bold text-ink">RSVP dan ucapan</h2>
         <div v-if="!isDemo" class="mt-6 text-left">
-          <section id="public-wish-form" class="theme-section-panel rounded-lg border border-ink/10 bg-white p-5 shadow-soft">
+          <section id="public-wish-form" v-reading-motion class="theme-section-panel rounded-lg border border-ink/10 bg-white p-5 shadow-soft">
             <p class="text-sm font-bold uppercase tracking-widest text-gold">Konfirmasi tamu</p>
             <h3 class="mt-3 text-xl font-bold text-ink">Kehadiran dan ucapan</h3>
             <p class="mt-2 text-sm leading-6 text-ink/60">
@@ -780,7 +802,7 @@ onBeforeUnmount(() => {
           <GoldenBloomDivider v-if="isGoldenBloom" v-reveal:stage />
           <p class="text-center text-sm font-bold uppercase tracking-widest text-gold">Ucapan tamu</p>
           <div class="theme-wishes-grid mt-8 grid gap-3">
-            <article v-for="wish in wishes" :key="wish.id || wish.name" v-reveal:stage class="theme-wish-card rounded-lg border border-ink/10 bg-linen p-5 shadow-soft">
+            <article v-for="wish in wishes" :key="wish.id || wish.name" v-reveal:stage v-reading-motion class="theme-wish-card rounded-lg border border-ink/10 bg-linen p-5 shadow-soft">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="font-bold text-ink">{{ wishName(wish) }}</p>
                 <span class="rounded-full border px-2.5 py-1 text-xs font-bold" :class="rsvpStatusClass(wishStatus(wish))">

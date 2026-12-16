@@ -1046,6 +1046,78 @@
       transition-delay: 90ms;
     }
 
+    /* The entrance starts again in the reading area. The accents keep moving
+       after it settles, including when the guest pauses or scrolls back up. */
+    .invitation-layout-golden-bloom-stage :is(.theme-section-panel, .theme-gallery-item, .theme-wish-card)[data-reading]:not(:focus-within) {
+      animation: bloom-settle 1300ms cubic-bezier(.18,.68,.25,1) both;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-couple-card:nth-child(even),
+    .invitation-layout-golden-bloom-stage .theme-gallery-item:nth-child(even) {
+      --bloom-entry-angle: 1.6deg;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-section-panel[data-reading]::before {
+      background: linear-gradient(90deg, transparent, #bb8a36 30%, #ffefbe 50%, #bb8a36 70%, transparent)
+        0 100% / 38% 3px no-repeat;
+      animation: bloom-border-light 3.2s ease-in-out infinite alternate;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-couple-card[data-reading] .theme-couple-photo,
+    .invitation-layout-golden-bloom-stage .theme-love-story-card[data-reading] .theme-love-story-photo {
+      animation: bloom-portrait 4s ease-in-out infinite alternate;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-quote-section [data-reading] .bloom-quote-mark {
+      animation: bloom-quote-float 2.6s ease-in-out infinite alternate;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-event-card > div:first-child svg {
+      box-sizing: content-box;
+      padding: 7px;
+      border-radius: 50%;
+      background: #f8e9c6;
+      color: #886223;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-event-card[data-reading] > div:first-child svg {
+      animation: bloom-event-seal 3s ease-in-out infinite;
+    }
+
+    .invitation-layout-golden-bloom-stage .theme-gallery-item[data-reading]:not(:focus-within) {
+      animation: bloom-settle 1300ms ease-out, bloom-gallery-float 3.8s 1.3s ease-in-out infinite alternate;
+    }
+
+    @keyframes bloom-settle {
+      from { scale: .94; rotate: var(--bloom-entry-angle, -1.6deg); }
+      to { scale: 1; rotate: 0deg; }
+    }
+
+    @keyframes bloom-border-light {
+      from { background-position: 0% 100%; }
+      to { background-position: 100% 100%; }
+    }
+
+    @keyframes bloom-portrait {
+      from { transform: translateY(2px) scale(1); }
+      to { transform: translateY(-5px) scale(1.05); }
+    }
+
+    @keyframes bloom-quote-float {
+      from { transform: translateY(2px) rotate(-7deg); }
+      to { transform: translateY(-5px) rotate(5deg); }
+    }
+
+    @keyframes bloom-event-seal {
+      0%, 100% { transform: rotate(-8deg); box-shadow: 0 0 0 0 rgb(185 133 60 / 42%); }
+      50% { transform: rotate(8deg); box-shadow: 0 0 0 6px rgb(185 133 60 / 0%); }
+    }
+
+    @keyframes bloom-gallery-float {
+      from { translate: 0 0; }
+      to { translate: 0 -7px; }
+    }
+
     @keyframes bloom-glint {
       from { opacity: .45; transform: scale(.78); }
       to { opacity: 1; transform: scale(1.12); }
