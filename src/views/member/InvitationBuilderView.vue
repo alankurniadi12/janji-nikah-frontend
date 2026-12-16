@@ -62,14 +62,16 @@ const form = reactive({
     nickname: "",
     childOrder: "",
     fatherName: "",
-    motherName: ""
+    motherName: "",
+    coHostText: ""
   },
   bride: {
     fullName: "",
     nickname: "",
     childOrder: "",
     fatherName: "",
-    motherName: ""
+    motherName: "",
+    coHostText: ""
   },
   events: [],
   loveStory: [],
@@ -195,10 +197,12 @@ function syncForm(source) {
   form.groom.fullName = source.groom?.fullName || "";
   form.groom.nickname = source.groom?.nickname || "";
   form.groom.childOrder = source.groom?.childOrder ?? "";
+  form.groom.coHostText = (source.groom?.coHostNames || []).join("\n");
   Object.assign(form.groom, splitParentsName(source.groom?.parentsName));
   form.bride.fullName = source.bride?.fullName || "";
   form.bride.nickname = source.bride?.nickname || "";
   form.bride.childOrder = source.bride?.childOrder ?? "";
+  form.bride.coHostText = (source.bride?.coHostNames || []).join("\n");
   Object.assign(form.bride, splitParentsName(source.bride?.parentsName));
   form.events = (source.events || []).map((event) => ({
     type: event.type || "akad",
@@ -454,6 +458,10 @@ function requestRemoveEnvelopeMethod(index) {
   };
 }
 
+function splitCoHostNames(text) {
+  return text.split(/\r\n|[\r\n]/).map((name) => name.trim()).filter(Boolean);
+}
+
 function buildPayload() {
   const title = createInvitationTitle(form.groom.fullName, form.bride.fullName);
   const quoteEnabled = form.quote.enabled;
@@ -466,12 +474,14 @@ function buildPayload() {
       fullName: form.groom.fullName,
       nickname: form.groom.nickname,
       childOrder: form.groom.childOrder === "" ? null : Number(form.groom.childOrder),
+      coHostNames: splitCoHostNames(form.groom.coHostText),
       parentsName: joinParentsName(form.groom.fatherName, form.groom.motherName)
     },
     bride: {
       fullName: form.bride.fullName,
       nickname: form.bride.nickname,
       childOrder: form.bride.childOrder === "" ? null : Number(form.bride.childOrder),
+      coHostNames: splitCoHostNames(form.bride.coHostText),
       parentsName: joinParentsName(form.bride.fatherName, form.bride.motherName)
     },
     events: form.events.map((event) => ({ ...event })),
@@ -1196,6 +1206,30 @@ function fieldError(key) {
               <p v-if="fieldError('bride.motherName')" class="mt-1 text-xs font-semibold text-rose">{{ fieldError("bride.motherName") }}</p>
             </div>
           </div>
+          <fieldset class="rounded-md border border-ink/10 p-4" :disabled="!isMainDataEditable">
+            <legend class="px-1 font-bold text-ink">Turut Mengundang (opsional)</legend>
+            <p id="coHostHint" class="text-sm text-ink/60">Tulis satu nama per baris. Hanya pihak yang diisi akan tampil di undangan.</p>
+            <div class="mt-4 grid gap-4 md:grid-cols-2">
+              <label class="block text-sm font-semibold text-ink">
+                Pihak mempelai perempuan
+                <textarea
+                  v-model="form.bride.coHostText"
+                  rows="4"
+                  aria-describedby="coHostHint"
+                  class="focus-ring mt-2 block w-full rounded-md border border-ink/15 px-3 py-2 font-normal"
+                />
+              </label>
+              <label class="block text-sm font-semibold text-ink">
+                Pihak mempelai pria
+                <textarea
+                  v-model="form.groom.coHostText"
+                  rows="4"
+                  aria-describedby="coHostHint"
+                  class="focus-ring mt-2 block w-full rounded-md border border-ink/15 px-3 py-2 font-normal"
+                />
+              </label>
+            </div>
+          </fieldset>
         </section>
 
         <section v-else-if="activeStep === 'events'" class="space-y-4">

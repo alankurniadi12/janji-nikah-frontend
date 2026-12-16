@@ -122,6 +122,11 @@ const openingNames = computed(() => {
 
   return `${groom || groomName.value} & ${bride || brideName.value}`;
 });
+const coHostGroups = computed(() => [
+  { label: "Pihak mempelai perempuan", names: props.invitation.bride?.coHostNames },
+  { label: "Pihak mempelai pria", names: props.invitation.groom?.coHostNames }
+].filter((group) => group.names?.length));
+
 const guestName = computed(() => props.guest?.name || props.invitation.guestName);
 const envelopeMethods = computed(() => {
   if (Array.isArray(props.invitation.envelope)) {
@@ -519,6 +524,17 @@ watch(showContent, () => {
             <p class="mt-3 whitespace-pre-line text-sm leading-6 text-ink/60">{{ formatCoupleDescription(invitation.bride, "bride") }}</p>
           </article>
         </div>
+        <section v-if="coHostGroups.length" class="theme-section-panel mt-6 rounded-lg border border-ink/10 bg-white p-6 text-center shadow-soft">
+          <h2 class="text-2xl font-bold text-ink">Turut Mengundang</h2>
+          <div class="mt-5 grid gap-6" :class="{ 'sm:grid-cols-2': coHostGroups.length === 2 }">
+            <div v-for="group in coHostGroups" :key="group.label" class="min-w-0">
+              <h3 class="text-sm font-bold text-gold">{{ group.label }}</h3>
+              <ul class="mt-2 space-y-1 break-words text-sm leading-6 text-ink/75">
+                <li v-for="(name, index) in group.names" :key="index">{{ name }}</li>
+              </ul>
+            </div>
+          </div>
+        </section>
       </section>
 
       <section
