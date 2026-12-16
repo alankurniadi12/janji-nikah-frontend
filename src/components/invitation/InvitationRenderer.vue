@@ -123,8 +123,8 @@ const openingNames = computed(() => {
   return `${groom || groomName.value} & ${bride || brideName.value}`;
 });
 const coHostGroups = computed(() => [
-  { label: "Pihak mempelai perempuan", names: props.invitation.bride?.coHostNames },
-  { label: "Pihak mempelai pria", names: props.invitation.groom?.coHostNames }
+  { label: "Pihak Perempuan", names: props.invitation.bride?.coHostNames },
+  { label: "Pihak Pria", names: props.invitation.groom?.coHostNames }
 ].filter((group) => group.names?.length));
 
 const guestName = computed(() => props.guest?.name || props.invitation.guestName);
