@@ -142,6 +142,8 @@ const envelopeMethods = computed(() => {
   return [];
 });
 const galleryUrls = computed(() => props.invitation.galleryPhotoUrls || []);
+const closingPhotoUrl = computed(() => props.invitation.mainPhotoUrl || galleryUrls.value[0]);
+const closingNames = computed(() => openingNames.value.replace(/\s+&\s+/, " dan "));
 const demoGalleryCount = computed(() => (props.isDemo && !galleryUrls.value.length ? 3 : 0));
 const loveStoryItems = computed(() =>
   (props.invitation.loveStory || []).filter((item) => item?.title || item?.description)
@@ -680,6 +682,27 @@ onBeforeUnmount(() => {
             :class="selectedTheme.previewClass"
           />
         </div>
+      </section>
+
+      <section id="theme-section-closing" v-reading-motion aria-labelledby="closing-couple-names" class="theme-closing-section mx-auto max-w-3xl px-6 py-12 text-center">
+        <div
+          v-if="closingPhotoUrl"
+          v-reveal:photo
+          class="mx-auto mb-8 aspect-[4/3] w-full max-w-sm overflow-hidden rounded-t-[48%] rounded-b-lg shadow-soft"
+        >
+          <img
+            :src="assetUrl(closingPhotoUrl)"
+            alt="Foto kedua mempelai"
+            loading="lazy"
+            class="theme-closing-photo h-full w-full object-cover object-[50%_40%]"
+          />
+        </div>
+        <GoldenBloomDivider v-if="isGoldenBloom" v-reveal:stage />
+        <p v-reveal:text class="mx-auto max-w-xl text-base leading-8 text-ink sm:text-lg">
+          Merupakan suatu kebahagiaan dan kehormatan bagi kami, apabila Bapak/Ibu/Saudara/i, berkenan hadir dan memberikan doa restu kepada kami.
+        </p>
+        <p v-reveal:text class="mt-6 text-sm font-semibold text-ink/65">Kami Yang Berbahagia,</p>
+        <h2 id="closing-couple-names" v-reveal:text class="mt-2 break-words font-serif text-3xl font-semibold text-ink sm:text-4xl">{{ closingNames }}</h2>
       </section>
 
       <section v-if="envelopeMethods.length" id="theme-section-gift" class="theme-envelope-section bg-white px-4 py-12">

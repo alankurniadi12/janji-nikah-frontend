@@ -485,6 +485,43 @@
     }
   }
 
+  .theme-closing-section h2::after {
+    content: "";
+    display: block;
+    width: 5rem;
+    height: 2px;
+    margin: .85rem auto 0;
+    background: linear-gradient(90deg, transparent, var(--theme-accent), transparent);
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .theme-closing-section [data-reveal="text"] {
+      --reveal-duration: 950ms;
+      transition-delay: 100ms;
+    }
+
+    .theme-closing-section p + p[data-reveal] { transition-delay: 200ms; }
+    .theme-closing-section h2[data-reveal] { transition-delay: 320ms; }
+
+    .theme-closing-section[data-reading] .theme-closing-photo {
+      animation: closing-portrait 5s ease-in-out infinite alternate;
+    }
+
+    .theme-closing-section[data-reading] h2::after {
+      animation: closing-underline 2.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes closing-portrait {
+      from { transform: scale(1); }
+      to { transform: scale(1.075) translateY(-.8%); }
+    }
+
+    @keyframes closing-underline {
+      from { transform: scaleX(.65); opacity: .65; }
+      to { transform: scaleX(1.2); opacity: 1; }
+    }
+  }
+
   .invitation-page .theme-cover-copy {
     animation: theme-cover-rise 900ms ease both;
   }
