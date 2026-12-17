@@ -120,7 +120,24 @@ async function copyGuestWhatsapp(guest) {
     return;
   }
 
-  const message = `Assalamu'alaikum ${guest.name},\n\nKami mengundang Anda untuk hadir di acara pernikahan ${coupleNames.value}.\n\nBuka undangan:\n${link}`;
+  const message = `Kepada Yth.
+Bapak/Ibu/Saudara/i
+${guest.name}
+di tempat
+
+Tanpa mengurangi rasa hormat, perkenankan kami mengundang Bapak/Ibu/Saudara/i, untuk menghadiri acara Resepsi Pernikahan Kami
+
+Berikut link undangan kami,
+untuk info lengkap dari acara bisa kunjungi:
+
+${link}
+
+Merupakan suatu kebahagiaan bagi kami apabila Bapak/Ibu/Saudara/i berkenan untuk hadir dan memberikan doa restu.
+
+Kami yang berbahagia
+Keluarga Kedua Mempelai
+
+Mohon maaf perihal undangan hanya dibagikan melalui pesan ini.`;
 
   await copyText(message, "Pesan WhatsApp berhasil disalin.");
 }
